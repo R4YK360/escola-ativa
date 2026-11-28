@@ -52,7 +52,6 @@ function submeterFormulario() {
     })
   } else {
     emit('adicionar-atividade', {
-      id: Date.now(),
       titulo: titulo.value,
       descricao: descricao.value,
       data: data.value,

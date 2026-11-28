@@ -1,7 +1,9 @@
 <script setup>
 defineProps({
   pesquisa: String,
-  estadoFiltro: String
+  estadoFiltro: String,
+  podeCriar: Boolean,
+  mostrarPedidos: Boolean
 })
 
 defineEmits(['update:pesquisa', 'update:estadoFiltro', 'abrir-modal'])
@@ -37,12 +39,14 @@ defineEmits(['update:pesquisa', 'update:estadoFiltro', 'abrir-modal'])
             <option value="todas">Todas as Atividades</option>
             <option value="pendente">Pendentes</option>
             <option value="concluida">Concluídas</option>
+            <option v-if="mostrarPedidos" value="eliminacao">Pedidos de eliminação</option>
           </select>
         </div>
 
         <!-- Botão para abrir a janela de Nova Atividade -->
         <div class="col-md-3 text-end">
-          <button 
+          <button
+            v-if="podeCriar" 
             @click="$emit('abrir-modal')" 
             class="btn w-100 py-2 fw-bold text-white rounded-pill shadow-sm d-flex align-items-center justify-content-center gap-2" 
             style="background-color: #1a73e8;"

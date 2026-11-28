@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue'
+import { api, guardarToken } from '../api.js'
 
 const emit = defineEmits(['login-sucesso'])
 
@@ -7,35 +8,33 @@ const modoRegisto = ref(false)
 const nome = ref('')
 const email = ref('')
 const password = ref('')
+const papelPedido = ref('aluno')
 const erro = ref('')
+const sucesso = ref('')
 
-function submeter() {
+async function submeter() {
   erro.value = ''
+  sucesso.value = ''
 
   if (!email.value.trim() || !password.value.trim() || (modoRegisto.value && !nome.value.trim())) {
     erro.value = 'Preenche todos os campos obrigatórios.'
     return
   }
 
-  const utilizadores = JSON.parse(localStorage.getItem('escola_ativa_users') || '[]')
-
-  if (modoRegisto.value) {
-    if (utilizadores.some(u => u.email === email.value)) {
-      erro.value = 'Este email já está registado.'
+  try {
+    if (modoRegisto.value) {
+      // A conta fica pendente: o admin tem de a aprovar antes de se poder entrar
+      const r = await api.registar(nome.value, email.value, password.value, papelPedido.value)
+      sucesso.value = r.mensagem
+      modoRegisto.value = false
+      password.value = ''
       return
     }
-
-    const novoUser = { nome: nome.value, email: email.value, password: password.value, avatar: '' }
-    utilizadores.push(novoUser)
-    localStorage.setItem('escola_ativa_users', JSON.stringify(utilizadores))
-    emit('login-sucesso', novoUser)
-  } else {
-    const userEncontrado = utilizadores.find(u => u.email === email.value && u.password === password.value)
-    if (userEncontrado) {
-      emit('login-sucesso', userEncontrado)
-    } else {
-      erro.value = 'Email ou palavra-passe incorretos.'
-    }
+    const resp = await api.login(email.value, password.value)
+    guardarToken(resp.token)
+    emit('login-sucesso', resp.utilizador)
+  } catch (e) {
+    erro.value = e.message
   }
 }
 </script>
@@ -60,6 +59,10 @@ function submeter() {
             <i class="bi bi-exclamation-circle me-1"></i> {{ erro }}
           </div>
 
+          <div v-if="sucesso" class="alert alert-success py-2 small rounded-3 mb-3">
+            <i class="bi bi-check-circle me-1"></i> {{ sucesso }}
+          </div>
+
           <form @submit.prevent="submeter">
             <div v-if="modoRegisto" class="mb-3">
               <label class="form-label small fw-bold text-secondary">NOME COMPLETO</label>
@@ -71,10 +74,20 @@ function submeter() {
               <input v-model="email" type="email" class="form-control border-secondary-subtle py-2 rounded-3 text-dark" placeholder="nome@escola.pt">
             </div>
 
-            <div class="mb-4">
+            <div class="mb-3">
               <label class="form-label small fw-bold text-secondary">PALAVRA-PASSE</label>
               <input v-model="password" type="password" class="form-control border-secondary-subtle py-2 rounded-3 text-dark" placeholder="••••••••">
             </div>
+
+            <div v-if="modoRegisto" class="mb-4">
+              <label class="form-label small fw-bold text-secondary">TIPO DE UTILIZADOR</label>
+              <select v-model="papelPedido" class="form-select border-secondary-subtle py-2 rounded-3 text-dark">
+                <option value="aluno">Aluno</option>
+                <option value="professor">Professor</option>
+              </select>
+              <div class="form-text">O administrador tem de aprovar o teu pedido antes de poderes entrar.</div>
+            </div>
+            <div v-else class="mb-2"></div>
 
             <button type="submit" class="btn w-100 py-2 fw-bold text-white rounded-pill shadow-sm mb-3" style="background-color: #1a73e8;">
               <i class="bi" :class="modoRegisto ? 'bi-person-plus-fill' : 'bi-box-arrow-in-right'"></i> 
@@ -83,7 +96,7 @@ function submeter() {
           </form>
 
           <div class="text-center">
-            <button @click="modoRegisto = !modoRegisto; erro = ''" class="btn btn-link btn-sm text-decoration-none fw-semibold" style="color: #1a73e8;">
+            <button @click="modoRegisto = !modoRegisto; erro = ''; sucesso = ''" class="btn btn-link btn-sm text-decoration-none fw-semibold" style="color: #1a73e8;">
               {{ modoRegisto ? 'Já tens conta? Inicia sessão' : 'Não tens conta? Regista-te aqui' }}
             </button>
           </div>

@@ -5,7 +5,8 @@ defineProps({
   pendentes: Number,
   concluidas: Number,
   paginaAtual: String,
-  modoEscuro: Boolean
+  modoEscuro: Boolean,
+  contasPorAprovar: { type: Number, default: 0 }
 })
 
 defineEmits(['logout', 'mudar-pagina', 'alternar-tema'])
@@ -25,11 +26,11 @@ defineEmits(['logout', 'mudar-pagina', 'alternar-tema'])
         :class="modoEscuro ? 'text-white' : 'text-dark'"
         style="letter-spacing: -0.5px;"
       >
-        <i class="bi bi-mortarboard-fill" style="color: #1a73e8;"></i>
+        <img src="/icone.png" alt="EscolaAtiva" style="height: 32px;">
         <span>EscolaAtiva</span>
       </a>
 
-      <div class="d-flex align-items-center gap-2 gap-md-3">
+      <div class="d-flex align-items-center gap-2 gap-md-3 flex-wrap justify-content-end">
         <!-- Resumo rápido -->
         <div class="d-none d-lg-flex gap-2 me-2">
           <span class="badge px-3 py-2 rounded-pill fw-semibold" style="background-color: #1a73e8; color: #ffffff;">
@@ -57,6 +58,17 @@ defineEmits(['logout', 'mudar-pagina', 'alternar-tema'])
           <i :class="modoEscuro ? 'bi bi-sun-fill text-warning' : 'bi bi-moon-stars-fill text-dark'"></i>
         </button>
 
+        <!-- Gestão de utilizadores (só admin) -->
+        <button
+          v-if="utilizador.papel === 'admin'"
+          @click="$emit('mudar-pagina', paginaAtual === 'admin' ? 'dashboard' : 'admin')"
+          class="btn btn-sm rounded-pill px-3 py-1 fw-semibold border text-nowrap"
+          :class="modoEscuro ? 'btn-dark border-secondary text-white' : 'btn-light text-dark'"
+        >
+          <i class="bi bi-people-fill me-1"></i><span class="d-none d-md-inline">Utilizadores</span>
+          <span v-if="contasPorAprovar > 0" class="badge bg-warning text-dark ms-1">{{ contasPorAprovar }}</span>
+        </button>
+
         <!-- Botão de Perfil com Avatar -->
         <button 
           @click="$emit('mudar-pagina', paginaAtual === 'perfil' ? 'dashboard' : 'perfil')" 
@@ -73,6 +85,7 @@ defineEmits(['logout', 'mudar-pagina', 'alternar-tema'])
           >
           <i v-else class="bi bi-person-circle fs-6"></i>
           <span>{{ utilizador.nome }}</span>
+          <span class="badge text-bg-secondary text-capitalize">{{ utilizador.papel }}</span>
         </button>
 
         <!-- Botão Sair -->

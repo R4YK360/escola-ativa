@@ -9,7 +9,7 @@ const emit = defineEmits(['atualizar-perfil', 'voltar'])
 
 const nome = ref(props.utilizador.nome)
 const email = ref(props.utilizador.email)
-const password = ref(props.utilizador.password)
+const password = ref('')
 const avatar = ref(props.utilizador.avatar || '')
 const mensagemSucesso = ref('')
 const erro = ref('')
@@ -44,8 +44,8 @@ function guardarPerfil() {
   erro.value = ''
   mensagemSucesso.value = ''
 
-  if (!nome.value.trim() || !email.value.trim() || !password.value.trim()) {
-    erro.value = 'Todos os campos são obrigatórios.'
+  if (!nome.value.trim() || !email.value.trim()) {
+    erro.value = 'O nome e o email são obrigatórios.'
     return
   }
 
@@ -125,7 +125,7 @@ function guardarPerfil() {
 
             <div class="mb-4">
               <label class="form-label small fw-bold text-secondary">NOVA PALAVRA-PASSE</label>
-              <input v-model="password" type="password" class="form-control border-secondary-subtle py-2 rounded-3 text-dark">
+              <input v-model="password" type="password" class="form-control border-secondary-subtle py-2 rounded-3 text-dark" placeholder="Deixa em branco para manter a atual">
             </div>
 
             <button type="submit" class="btn w-100 py-2 fw-bold text-white rounded-pill shadow-sm" style="background-color: #1a73e8;">
