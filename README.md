@@ -1,6 +1,6 @@
 # EscolaAtiva - Aplicação Web de Gestão de Atividades Escolares
 
-Aplicação Web desenvolvida no âmbito da disciplina de **Construção de Páginas Web (CPW)** do 12.º ano. Permite registar, consultar, filtrar, editar e gerir atividades escolares (como workshops, visitas de estudo e eventos), garantindo a persistência de dados no navegador.
+Aplicação Web desenvolvida no âmbito da disciplina de **Construção de Páginas Web (CPW)** do 12.º ano. Permite registar, consultar, filtrar, editar e gerir atividades escolares (como workshops, visitas de estudo e eventos), com **base de dados MySQL**, **três perfis de utilizador** (aluno, professor e administrador) e uma vista de **calendário**.
 
 ## 👥 Grupo
 * **Elemento A:** Afonso Basto
@@ -10,74 +10,167 @@ Aplicação Web desenvolvida no âmbito da disciplina de **Construção de Pági
 
 ## 🚀 Requisitos da Aplicação
 * **R1:** Interface responsiva adaptada a computadores e telemóveis (com Bootstrap).
-* **R2:** Componentes reutilizáveis (`AtividadeForm`, `AtividadeCard`, `FiltrosBar`).
+* **R2:** Componentes reutilizáveis (`AtividadeForm`, `AtividadeCard`, `FiltrosBar`, `CalendarioView`, `AdminView`, entre outros).
 * **R3:** Gestão completa de atividades (Adicionar, Listar, Editar e Eliminar).
 * **R4:** Pesquisa em tempo real por título e filtros por estado (Pendentes / Concluídas).
-* **R5:** Validação de formulários (impede o registo de campos obrigatórios vazios).
+* **R5:** Validação de formulários (impede o registo de campos obrigatórios vazios), no navegador e no servidor.
 * **R6:** Interatividade dinâmica sem recarregar a página (Vue.js 3).
-* **R7:** Persistência de dados utilizando o `localStorage`.
+* **R7:** Persistência de dados numa base de dados **MySQL**.
 * **R8:** Separação coerente de componentes, lógica e estilos.
+
+---
+
+## ✨ Funcionalidades
+
+### Perfis de utilizador
+| Perfil | O que pode fazer |
+|---|---|
+| **Aluno** | Ver e pesquisar atividades, em lista ou no calendário (só leitura). |
+| **Professor** | Ver, criar, editar e alterar o estado das atividades. Não elimina diretamente: **pede a eliminação** ao administrador. |
+| **Administrador** | Tudo o que o professor faz, mais: **aprovar ou rejeitar contas**, **confirmar ou rejeitar pedidos de eliminação**, eliminar atividades e alterar o papel dos utilizadores. |
+
+As permissões são verificadas no **servidor** em cada pedido; esconder um botão na interface não chega para contornar as regras.
+
+### Registo com aprovação do administrador
+* Quem cria conta escolhe o tipo de utilizador pretendido (**Aluno** ou **Professor**).
+* A conta fica **pendente** e não consegue entrar até o administrador decidir.
+* O administrador vê um aviso e um contador no botão **Utilizadores** e aprova ou rejeita cada pedido. O tipo pedido só é aplicado na aprovação.
+* Nenhum utilizador se pode registar como administrador.
+
+### Eliminação com confirmação
+* O professor carrega no caixote do lixo e a atividade fica marcada como **"Eliminação pedida"** (continua na base de dados).
+* O administrador **confirma** (a atividade é eliminada) ou **rejeita** (o pedido é cancelado). O filtro *Pedidos de eliminação* ajuda a encontrá-los.
+
+### Calendário
+* Botão **Calendário** ao lado de **Lista**: mostra todas as atividades por dia, com navegação entre meses e botão *Hoje*.
+* A pesquisa e os filtros também se aplicam ao calendário.
+* Ao clicar num dia aparecem as atividades desse dia, com as mesmas ações de cada perfil.
+
+### Controlo de autoria
+* Cada atividade guarda **quem a criou e quando** e **quem a alterou por último e quando**.
+* Esta informação aparece em todos os cartões ("Criada por … em …").
+
+### Outras
+* Perfil com fotografia, nome, email e palavra-passe (guardada cifrada).
+* Modo escuro / claro.
 
 ---
 
 ## 💻 Tecnologias Utilizadas
 * **Vue.js 3** (com Vite)
-* **Bootstrap 5** (para a estilização responsiva)
-* **JavaScript (ES6+)**
-* **HTML5 e CSS3**
+* **Bootstrap 5** e **Bootstrap Icons** (estilização responsiva)
+* **Node.js + Express** (API REST)
+* **MySQL** (via XAMPP) com o pacote `mysql2`
+* **bcryptjs** (palavras-passe cifradas) e **JSON Web Tokens** (sessão)
+* **JavaScript (ES6+)**, **HTML5** e **CSS3**
 
 ---
 
 ## ⚙️ Instruções de Instalação e Execução
 
-Para executares o projeto localmente no teu computador, segue os passos abaixo:
+1. **Pré-requisitos**
+   * [Node.js](https://nodejs.org/) (versão 18 ou superior).
+   * [XAMPP](https://www.apachefriends.org/) com o módulo **MySQL**.
 
-1. **Pré-requisitos:** Certifica-te de que tens o [Node.js](https://nodejs.org/) instalado no teu computador.
+2. **Ligar o MySQL**
+   Abre o *XAMPP Control Panel* e carrega em **Start** no **MySQL** (e no **Apache**, se quiseres ver a base de dados no phpMyAdmin).
 
-2. **Clonar ou descarregar o projeto:**
-   Extrai a pasta do projeto ou abre o terminal no diretório raiz da aplicação.
-
-3. **Correr o programa:**
-   Executa o seguinte comando no terminal:
+3. **Instalar as dependências** (na pasta do projeto):
    ```bash
    npm install
+   ```
+
+4. **Compilar a aplicação** (só na primeira vez, ou depois de alterares ficheiros `.vue`):
+   ```bash
+   npm run build
+   ```
+
+5. **Arrancar o servidor:**
+   ```bash
+   npm run server
+   ```
+   Na primeira execução, o servidor cria sozinho a base de dados `escola_ativa`, as tabelas e as contas de exemplo.
+
+6. **Abrir a aplicação** no navegador:
+   ```
+   http://127.0.0.1:3000
+   ```
+
+> **Modo de desenvolvimento (opcional):** com o servidor a correr, `npm run dev` abre a aplicação com recarregamento automático (endereço indicado pelo Vite). Se o navegador não conseguir falar com o servidor, usa o passo 6.
+
+### Ligação ao MySQL
+Por omissão, o servidor liga-se com o utilizador `root` sem palavra-passe (configuração normal do XAMPP). Para alterar, define estas variáveis de ambiente antes de arrancar o servidor:
+
+| Variável | Valor por omissão |
+|---|---|
+| `DB_HOST` | `127.0.0.1` |
+| `DB_PORT` | `3306` |
+| `DB_USER` | `root` |
+| `DB_PASSWORD` | *(vazio)* |
+| `DB_NAME` | `escola_ativa` |
+
+Se o MySQL não estiver ligado, o servidor avisa para o iniciar no XAMPP.
+
+### Ver a base de dados
+Com o Apache e o MySQL ligados, abre `http://localhost/phpmyadmin` e escolhe a base de dados **escola_ativa** (tabelas `utilizadores` e `atividades`).
+
+### Contas de exemplo
+Criadas na primeira execução:
+
+| Perfil | Email | Palavra-passe |
+|---|---|---|
+| Administrador | admin@escola.pt | admin123 |
+| Professor | professor@escola.pt | prof123 |
+| Aluno | aluno@escola.pt | aluno123 |
+
+> Altera a palavra-passe do administrador (menu do perfil) antes de usares a aplicação a sério.
 
 ---
 
-## 🗄️ Base de dados MySQL e perfis
+## 🗄️ Base de dados
 
-Os dados (utilizadores e atividades) ficam numa base de dados **MySQL** chamada `escola_ativa`, criada automaticamente na primeira execução. Pode ver-se no phpMyAdmin (XAMPP).
-
-### Perfis
-| Perfil | Pode |
+**`utilizadores`**
+| Campo | Descrição |
 |---|---|
-| **Aluno** | Ver e pesquisar atividades (só leitura). Quem se regista fica sempre como aluno. |
-| **Professor** | Ver, criar, editar e alterar o estado. **Pede** a eliminação (só desaparece se o admin confirmar). |
-| **Admin** | Tudo o que o professor faz, **confirma ou rejeita** pedidos de eliminação, elimina atividades e altera o papel dos utilizadores. |
+| `id` | Identificador |
+| `nome`, `email` | Dados da conta (email único) |
+| `password_hash` | Palavra-passe cifrada (bcrypt) |
+| `papel` | `aluno`, `professor` ou `admin` |
+| `papel_pedido` | Tipo pedido no registo, até à aprovação |
+| `estado_conta` | `pendente`, `ativa` ou `rejeitada` |
+| `avatar` | Fotografia de perfil |
 
-### Como executar
-1. Instalar o **Node.js 18 ou superior** e o **XAMPP**.
-2. Abrir o XAMPP e carregar em **Start** no **MySQL** (e no Apache, se quiser o phpMyAdmin).
-3. Na pasta do projeto: `npm install`
-4. `npm run build` (só na primeira vez, ou depois de alterar ficheiros `.vue`)
-5. `npm run server`
-6. Abrir **http://127.0.0.1:3000**
+**`atividades`**
+| Campo | Descrição |
+|---|---|
+| `id` | Identificador |
+| `titulo`, `descricao`, `data`, `estado` | Dados da atividade (`pendente` ou `concluida`) |
+| `autor_id` | Quem criou a atividade |
+| `criada_em` | Data de criação |
+| `editada_por`, `editada_em` | Quem alterou por último e quando |
+| `eliminacao_pedida_por` | Professor que pediu a eliminação (vazio se não houver pedido) |
 
-Por omissão liga-se com o utilizador `root` sem palavra-passe (XAMPP). Para mudar: variáveis `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` e `DB_NAME`.
+Se já existia uma base de dados `escola_ativa` de uma versão anterior, as colunas novas são acrescentadas automaticamente ao arrancar o servidor.
 
-### Novidades
-- **Registo com pedido de tipo:** quem cria conta escolhe *Aluno* ou *Professor*. A conta fica **pendente** e só entra depois de o **admin aprovar** (ou rejeitar) em *Utilizadores → Pedidos de conta*. O tipo pedido só é aplicado na aprovação.
-- **Calendário:** botão *Calendário* ao lado de *Lista*. Mostra todas as atividades por dia (respeita a pesquisa e os filtros); ao clicar num dia aparecem as atividades desse dia.
-- **Controlo de autoria:** cada atividade guarda quem a criou e quando (`autor_id`, `criada_em`) e quem a alterou por último (`editada_por`, `editada_em`).
+---
 
-Se já tinhas a base de dados `escola_ativa`, as colunas novas são acrescentadas automaticamente ao arrancar o servidor; as contas existentes ficam ativas.
-
-### Contas de exemplo
-- admin@escola.pt / admin123
-- professor@escola.pt / prof123
-- aluno@escola.pt / aluno123
-
-### Estrutura
-- `server/index.js` – API REST, ligação ao MySQL, autenticação (JWT) e permissões.
-- `src/api.js` – chamadas à API.
-- `src/components/AdminView.vue` – gestão de papéis (só admin).
+## 📁 Estrutura do Projeto
+```
+escola-ativa/
+├── server/
+│   └── index.js              # API REST, MySQL, autenticação e permissões
+├── src/
+│   ├── api.js                # Pedidos ao servidor
+│   ├── App.vue               # Componente principal
+│   └── components/
+│       ├── AtividadeCard.vue # Cartão de uma atividade
+│       ├── AtividadeForm.vue # Formulário de criar/editar
+│       ├── FiltrosBar.vue    # Pesquisa e filtros
+│       ├── CalendarioView.vue# Calendário mensal
+│       ├── AdminView.vue     # Contas por aprovar e papéis (admin)
+│       ├── LoginView.vue     # Entrar e criar conta
+│       ├── NavbarUser.vue    # Barra superior
+│       └── PerfilView.vue    # Perfil do utilizador
+├── index.html
+└── package.json
+```
