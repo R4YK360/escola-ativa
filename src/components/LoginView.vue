@@ -47,7 +47,7 @@ async function submeter() {
           <div class="text-center mb-4">
             <!-- Logo com tamanho fixo e quadrado para nunca esticar -->
             <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3 shadow-sm mx-auto" style="width: 64px; height: 64px; background-color: #f1f3f5; color: #1a73e8;">
-              <i class="bi bi-mortarboard-fill fs-3"></i>
+              <img src="/logo.png" alt="EscolaAtiva" style="height: 36px;">
             </div>
             <h2 class="fw-bold text-dark m-0" style="letter-spacing: -0.5px;">EscolaAtiva</h2>
             <p class="text-muted small mt-1">

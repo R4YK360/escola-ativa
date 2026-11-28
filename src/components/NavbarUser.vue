@@ -26,7 +26,7 @@ defineEmits(['logout', 'mudar-pagina', 'alternar-tema'])
         :class="modoEscuro ? 'text-white' : 'text-dark'"
         style="letter-spacing: -0.5px;"
       >
-        <img src="/icone.png" alt="EscolaAtiva" style="height: 32px;">
+        <img src="/logo.png" alt="EscolaAtiva" style="height: 36px;">
         <span>EscolaAtiva</span>
       </a>
 
