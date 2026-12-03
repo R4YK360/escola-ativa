@@ -5,6 +5,10 @@ const props = defineProps({
   atividadeEmEdicao: {
     type: Object,
     default: null
+  },
+  turmas: {
+    type: Array,
+    default: () => []
   }
 })
 
@@ -14,6 +18,7 @@ const titulo = ref('')
 const descricao = ref('')
 const data = ref('')
 const estado = ref('pendente')
+const turmasSel = ref([])   // ids das turmas a que a atividade se destina
 const erro = ref('')
 
 watch(() => props.atividadeEmEdicao, (novaAtiv) => {
@@ -22,6 +27,7 @@ watch(() => props.atividadeEmEdicao, (novaAtiv) => {
     descricao.value = novaAtiv.descricao
     data.value = novaAtiv.data
     estado.value = novaAtiv.estado
+    turmasSel.value = (novaAtiv.turmas ?? []).map(t => t.id)
     erro.value = ''
   } else {
     limparCampos()
@@ -33,12 +39,22 @@ function limparCampos() {
   descricao.value = ''
   data.value = ''
   estado.value = 'pendente'
+  turmasSel.value = []
   erro.value = ''
+}
+
+const todasSelecionadas = () => props.turmas.length > 0 && turmasSel.value.length === props.turmas.length
+function alternarTodas() {
+  turmasSel.value = todasSelecionadas() ? [] : props.turmas.map(t => t.id)
 }
 
 function submeterFormulario() {
   if (!titulo.value.trim() || !descricao.value.trim() || !data.value) {
     erro.value = 'Por favor, preenche todos os campos obrigatórios.'
+    return
+  }
+  if (turmasSel.value.length === 0) {
+    erro.value = 'Escolhe pelo menos uma turma.'
     return
   }
 
@@ -48,14 +64,16 @@ function submeterFormulario() {
       titulo: titulo.value,
       descricao: descricao.value,
       data: data.value,
-      estado: estado.value
+      estado: estado.value,
+      turmas: [...turmasSel.value]
     })
   } else {
     emit('adicionar-atividade', {
       titulo: titulo.value,
       descricao: descricao.value,
       data: data.value,
-      estado: estado.value
+      estado: estado.value,
+      turmas: [...turmasSel.value]
     })
   }
 
@@ -66,7 +84,7 @@ function submeterFormulario() {
 <template>
   <!-- Fundo escuro sobreposto à página -->
   <div class="modal-backdrop-custom d-flex justify-content-center align-items-center">
-    <div class="card border-0 shadow-lg rounded-4 bg-white p-3" style="width: 100%; max-width: 500px; z-index: 1055;">
+    <div class="card border-0 shadow-lg rounded-4 bg-white p-3" style="width: 100%; max-width: 500px; max-height: 92vh; overflow-y: auto; z-index: 1055;">
       <div class="card-body">
         <div class="d-flex justify-content-between align-items-center mb-4">
           <div class="d-flex align-items-center gap-2">
@@ -110,6 +128,22 @@ function submeterFormulario() {
             </div>
           </div>
 
+          <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label small fw-bold text-secondary m-0">TURMAS</label>
+              <button type="button" @click="alternarTodas" class="btn btn-link btn-sm p-0 text-decoration-none">
+                {{ todasSelecionadas() ? 'Limpar' : 'Selecionar todas' }}
+              </button>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <label v-for="t in turmas" :key="t.id" class="turma-opcao" :class="{ ativa: turmasSel.includes(t.id) }">
+                <input type="checkbox" class="d-none" :value="t.id" v-model="turmasSel">
+                {{ t.nome }}
+              </label>
+              <span v-if="turmas.length === 0" class="small text-muted">Ainda não há turmas. Pede ao administrador para as criar.</span>
+            </div>
+          </div>
+
           <div class="d-flex justify-content-end gap-2">
             <button type="button" @click="$emit('fechar-modal')" class="btn btn-light rounded-pill px-4 fw-semibold text-secondary">
               Cancelar
@@ -136,4 +170,16 @@ function submeterFormulario() {
   z-index: 1050;
   padding: 1rem;
 }
+
+.turma-opcao {
+  cursor: pointer;
+  user-select: none;
+  padding: 4px 14px;
+  border-radius: 999px;
+  border: 1px solid #ced4da;
+  color: #495057;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.turma-opcao.ativa { background: #1a73e8; border-color: #1a73e8; color: #fff; }
 </style>

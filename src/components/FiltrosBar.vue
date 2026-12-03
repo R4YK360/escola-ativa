@@ -2,11 +2,14 @@
 defineProps({
   pesquisa: String,
   estadoFiltro: String,
+  turmaFiltro: { type: String, default: 'todas' },
+  turmas: { type: Array, default: () => [] },
+  papel: { type: String, default: 'aluno' },
   podeCriar: Boolean,
   mostrarPedidos: Boolean
 })
 
-defineEmits(['update:pesquisa', 'update:estadoFiltro', 'abrir-modal'])
+defineEmits(['update:pesquisa', 'update:estadoFiltro', 'update:turmaFiltro', 'abrir-modal'])
 </script>
 
 <template>
@@ -14,7 +17,7 @@ defineEmits(['update:pesquisa', 'update:estadoFiltro', 'abrir-modal'])
     <div class="card-body">
       <div class="row g-3 align-items-center">
         <!-- Campo de pesquisa -->
-        <div class="col-md-5">
+        <div :class="papel === 'aluno' ? 'col-md-6' : 'col-md-4'">
           <div class="input-group">
             <span class="input-group-text bg-white border-secondary-subtle border-end-0 text-muted">
               <i class="bi bi-search"></i>
@@ -30,7 +33,7 @@ defineEmits(['update:pesquisa', 'update:estadoFiltro', 'abrir-modal'])
         </div>
 
         <!-- Seletor de estado -->
-        <div class="col-md-4">
+        <div :class="papel === 'aluno' ? 'col-md-6' : 'col-md-3'">
           <select 
             :value="estadoFiltro" 
             @change="$emit('update:estadoFiltro', $event.target.value)" 
@@ -39,7 +42,21 @@ defineEmits(['update:pesquisa', 'update:estadoFiltro', 'abrir-modal'])
             <option value="todas">Todas as Atividades</option>
             <option value="pendente">Pendentes</option>
             <option value="concluida">Concluídas</option>
+            <option v-if="papel === 'aluno'" value="inscritas">As minhas inscrições</option>
+            <option v-if="papel === 'professor'" value="minhas">As minhas atividades</option>
             <option v-if="mostrarPedidos" value="eliminacao">Pedidos de eliminação</option>
+          </select>
+        </div>
+
+        <!-- Filtro por turma (professor e admin) -->
+        <div v-if="papel !== 'aluno'" class="col-md-2">
+          <select
+            :value="turmaFiltro"
+            @change="$emit('update:turmaFiltro', $event.target.value)"
+            class="form-select border-secondary-subtle fw-semibold text-dark"
+          >
+            <option value="todas">Turmas</option>
+            <option v-for="t in turmas" :key="t.id" :value="String(t.id)">{{ t.nome }}</option>
           </select>
         </div>
 

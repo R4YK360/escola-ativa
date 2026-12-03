@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { api, guardarToken } from '../api.js'
 
 const emit = defineEmits(['login-sucesso'])
@@ -9,8 +9,14 @@ const nome = ref('')
 const email = ref('')
 const password = ref('')
 const papelPedido = ref('aluno')
+const turmaId = ref('')
+const turmas = ref([])
 const erro = ref('')
 const sucesso = ref('')
+
+onMounted(async () => {
+  try { turmas.value = await api.turmas() } catch { /* o servidor pode estar desligado */ }
+})
 
 async function submeter() {
   erro.value = ''
@@ -21,10 +27,15 @@ async function submeter() {
     return
   }
 
+  if (modoRegisto.value && papelPedido.value === 'aluno' && !turmaId.value) {
+    erro.value = 'Escolhe a tua turma.'
+    return
+  }
+
   try {
     if (modoRegisto.value) {
       // A conta fica pendente: o admin tem de a aprovar antes de se poder entrar
-      const r = await api.registar(nome.value, email.value, password.value, papelPedido.value)
+      const r = await api.registar(nome.value, email.value, password.value, papelPedido.value, turmaId.value)
       sucesso.value = r.mensagem
       modoRegisto.value = false
       password.value = ''
@@ -87,7 +98,14 @@ async function submeter() {
               </select>
               <div class="form-text">O administrador tem de aprovar o teu pedido antes de poderes entrar.</div>
             </div>
-            <div v-else class="mb-2"></div>
+            <div v-if="modoRegisto && papelPedido === 'aluno'" class="mb-4">
+              <label class="form-label small fw-bold text-secondary">TURMA</label>
+              <select v-model="turmaId" class="form-select border-secondary-subtle py-2 rounded-3 text-dark">
+                <option value="" disabled>Escolhe a tua turma</option>
+                <option v-for="t in turmas" :key="t.id" :value="t.id">{{ t.nome }}</option>
+              </select>
+            </div>
+            <div v-if="!modoRegisto" class="mb-2"></div>
 
             <button type="submit" class="btn w-100 py-2 fw-bold text-white rounded-pill shadow-sm mb-3" style="background-color: #1a73e8;">
               <i class="bi" :class="modoRegisto ? 'bi-person-plus-fill' : 'bi-box-arrow-in-right'"></i> 

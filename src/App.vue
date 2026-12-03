@@ -17,6 +17,8 @@ const modoEscuro = ref(false)
 const erroGlobal = ref('')
 const vista = ref('lista')            // 'lista' ou 'calendario'
 const contasPorAprovar = ref(0)    // pedidos de conta (só admin)
+const turmas = ref([])
+const turmaFiltro = ref('todas')
 
 const atividades = ref([])
 const textoPesquisa = ref('')
@@ -39,6 +41,7 @@ onMounted(async () => {
   if (obterToken()) {
     try {
       utilizadorAtual.value = await api.perfil()
+      await carregarTurmas()
       await carregarAtividades()
       await atualizarContasPorAprovar()
     } catch {
@@ -67,6 +70,10 @@ async function atualizarContasPorAprovar() {
   } catch { /* não é crítico */ }
 }
 
+async function carregarTurmas() {
+  try { turmas.value = await api.turmas() } catch { /* não é crítico */ }
+}
+
 async function carregarAtividades() {
   atividades.value = await api.listarAtividades()
 }
@@ -91,6 +98,7 @@ function alternarTema() {
 async function iniciarSessao(user) {
   utilizadorAtual.value = user
   paginaAtual.value = 'dashboard'
+  await carregarTurmas()
   await executar(carregarAtividades)
   await atualizarContasPorAprovar()
 }
@@ -147,14 +155,22 @@ function eliminarAtividade(id) {
 
 const pedirEliminacao = (id) => executar(async () => substituir(await api.pedirEliminacao(id)))
 const cancelarPedido = (id) => executar(async () => substituir(await api.cancelarPedido(id)))
+const inscrever = (id) => executar(async () => substituir(await api.inscrever(id)))
+const cancelarInscricao = (id) => executar(async () => substituir(await api.cancelarInscricao(id)))
 const mudarEstado = (id) => executar(async () => substituir(await api.mudarEstado(id)))
 
 const atividadesFiltradas = computed(() => {
   return atividades.value.filter(ativ => {
     const correspondePesquisa = ativ.titulo.toLowerCase().includes(textoPesquisa.value.toLowerCase())
-    const correspondeEstado = estadoFiltro.value === 'todas' ||
-      (estadoFiltro.value === 'eliminacao' ? ativ.pedidoEliminacao : ativ.estado === estadoFiltro.value)
-    return correspondePesquisa && correspondeEstado
+    const f = estadoFiltro.value
+    const correspondeEstado = f === 'todas' ||
+      (f === 'eliminacao' ? ativ.pedidoEliminacao
+        : f === 'inscritas' ? ativ.inscrito
+        : f === 'minhas' ? ativ.autorId === utilizadorAtual.value?.id
+        : ativ.estado === f)
+    const correspondeTurma = turmaFiltro.value === 'todas' ||
+      ativ.turmas.some(t => String(t.id) === turmaFiltro.value)
+    return correspondePesquisa && correspondeEstado && correspondeTurma
   })
 })
 
@@ -193,6 +209,7 @@ const totalPedidos = computed(() => atividades.value.filter(a => a.pedidoElimina
         :utilizador="utilizadorAtual"
         @voltar="paginaAtual = 'dashboard'"
         @contagem="(n) => contasPorAprovar = n"
+        @turmas="carregarTurmas"
       />
 
       <main v-else>
@@ -211,9 +228,17 @@ const totalPedidos = computed(() => atividades.value.filter(a => a.pedidoElimina
           <button class="btn btn-sm btn-primary rounded-pill px-3" @click="paginaAtual = 'admin'">Ver pedidos</button>
         </div>
 
+        <div v-if="papel === 'aluno' && !utilizadorAtual.turmaId" class="alert alert-warning rounded-4">
+          <i class="bi bi-info-circle me-1"></i>
+          Ainda não tens turma atribuída, por isso só vês atividades abertas a todas as turmas. Fala com o administrador.
+        </div>
+
         <FiltrosBar 
           v-model:pesquisa="textoPesquisa" 
           v-model:estadoFiltro="estadoFiltro"
+          v-model:turmaFiltro="turmaFiltro"
+          :turmas="turmas"
+          :papel="papel"
           :podeCriar="podeGerir"
           :mostrarPedidos="podeGerir"
           @abrir-modal="abrirModalCriacao"
@@ -241,6 +266,8 @@ const totalPedidos = computed(() => atividades.value.filter(a => a.pedidoElimina
               @cancelar-pedido="cancelarPedido"
               @mudar-estado="mudarEstado"
               @editar="iniciarEdicao"
+              @inscrever="inscrever"
+              @cancelar-inscricao="cancelarInscricao"
             />
           </template>
         </CalendarioView>
@@ -266,6 +293,8 @@ const totalPedidos = computed(() => atividades.value.filter(a => a.pedidoElimina
                 @cancelar-pedido="cancelarPedido"
                 @mudar-estado="mudarEstado"
                 @editar="iniciarEdicao"
+              @inscrever="inscrever"
+              @cancelar-inscricao="cancelarInscricao"
               />
             </div>
           </div>
@@ -274,6 +303,7 @@ const totalPedidos = computed(() => atividades.value.filter(a => a.pedidoElimina
         <AtividadeForm 
           v-if="mostrarModal"
           :atividadeEmEdicao="atividadeEmEdicao"
+          :turmas="turmas"
           @adicionar-atividade="adicionarAtividade"
           @atualizar-atividade="atualizarAtividade"
           @fechar-modal="fecharModal"

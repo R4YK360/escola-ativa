@@ -32,7 +32,7 @@ async function pedido(metodo, url, corpo) {
 
 export const api = {
   login: (email, password) => pedido('POST', '/auth/login', { email, password }),
-  registar: (nome, email, password, papel) => pedido('POST', '/auth/registar', { nome, email, password, papel }),
+  registar: (nome, email, password, papel, turmaId) => pedido('POST', '/auth/registar', { nome, email, password, papel, turmaId }),
   perfil: () => pedido('GET', '/perfil'),
   atualizarPerfil: (d) => pedido('PUT', '/perfil', d),
   listarAtividades: () => pedido('GET', '/atividades'),
@@ -44,5 +44,11 @@ export const api = {
   eliminarAtividade: (id) => pedido('DELETE', `/atividades/${id}`),
   listarUtilizadores: () => pedido('GET', '/utilizadores'),
   decidirConta: (id, acao) => pedido('PATCH', `/utilizadores/${id}/conta`, { acao }),
+  turmas: () => pedido('GET', '/turmas'),
+  criarTurma: (nome) => pedido('POST', '/turmas', { nome }),
+  eliminarTurma: (id) => pedido('DELETE', `/turmas/${id}`),
+  mudarTurma: (id, turmaId) => pedido('PATCH', `/utilizadores/${id}/turma`, { turmaId }),
+  inscrever: (id) => pedido('POST', `/atividades/${id}/inscricao`),
+  cancelarInscricao: (id) => pedido('DELETE', `/atividades/${id}/inscricao`),
   mudarPapel: (id, papel) => pedido('PATCH', `/utilizadores/${id}/papel`, { papel })
 }

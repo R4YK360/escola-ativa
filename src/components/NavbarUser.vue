@@ -86,6 +86,7 @@ defineEmits(['logout', 'mudar-pagina', 'alternar-tema'])
           <i v-else class="bi bi-person-circle fs-6"></i>
           <span>{{ utilizador.nome }}</span>
           <span class="badge text-bg-secondary text-capitalize">{{ utilizador.papel }}</span>
+          <span v-if="utilizador.turma" class="badge text-bg-light border d-none d-md-inline">{{ utilizador.turma }}</span>
         </button>
 
         <!-- Botão Sair -->

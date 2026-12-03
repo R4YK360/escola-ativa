@@ -25,14 +25,29 @@ Aplicação Web desenvolvida no âmbito da disciplina de **Construção de Pági
 ### Perfis de utilizador
 | Perfil | O que pode fazer |
 |---|---|
-| **Aluno** | Ver e pesquisar atividades, em lista ou no calendário (só leitura). |
-| **Professor** | Ver, criar, editar e alterar o estado das atividades. Não elimina diretamente: **pede a eliminação** ao administrador. |
-| **Administrador** | Tudo o que o professor faz, mais: **aprovar ou rejeitar contas**, **confirmar ou rejeitar pedidos de eliminação**, eliminar atividades e alterar o papel dos utilizadores. |
+| **Aluno** | Pertence a uma **turma**. Vê só as atividades da sua turma (em lista ou no calendário) e **inscreve-se** ou cancela a inscrição. |
+| **Professor** | Vê todas as atividades, cria atividades para uma ou mais turmas e **só edita as suas próprias**. Não elimina diretamente: **pede a eliminação** ao administrador. Vê **quem se inscreveu e quando** nas suas atividades. |
+| **Administrador** | Tudo o que o professor faz, em **todas** as atividades, mais: gerir **turmas**, mudar a turma dos alunos, **aprovar ou rejeitar contas**, **confirmar ou rejeitar pedidos de eliminação** e alterar o papel dos utilizadores. |
 
 As permissões são verificadas no **servidor** em cada pedido; esconder um botão na interface não chega para contornar as regras.
 
+### Turmas
+* O administrador cria e elimina turmas (*Utilizadores → Turmas*) e pode mudar a turma de qualquer aluno.
+* Ao criar conta, o aluno escolhe a sua **turma**. Cada atividade é destinada a **uma ou mais turmas** (escolhidas no formulário).
+* Os alunos só veem as atividades da sua turma. Professores e administradores veem todas e podem filtrar por turma.
+* Atividades criadas antes de existirem turmas ficam abertas a todas as turmas.
+
+### Inscrições
+* Na atividade, o aluno carrega em **Inscrever-me** (enquanto estiver *pendente*) e pode **cancelar** a inscrição. O filtro *As minhas inscrições* lista as suas.
+* O professor autor da atividade (e o administrador) abre a lista de **inscritos**, com nome, turma, email e **data e hora da inscrição**. Os outros professores só veem o número de inscritos.
+* Se a turma de um aluno mudar, ou a atividade deixar de incluir a sua turma, a inscrição é removida.
+
+### Quem pode editar o quê
+* Um **professor só edita, conclui ou pede a eliminação das atividades que criou**. As dos colegas ficam só de leitura (filtro *As minhas atividades*).
+* O administrador pode alterar qualquer atividade.
+
 ### Registo com aprovação do administrador
-* Quem cria conta escolhe o tipo de utilizador pretendido (**Aluno** ou **Professor**).
+* Quem cria conta escolhe o tipo de utilizador pretendido (**Aluno** ou **Professor**) e, se for aluno, a turma.
 * A conta fica **pendente** e não consegue entrar até o administrador decidir.
 * O administrador vê um aviso e um contador no botão **Utilizadores** e aprova ou rejeita cada pedido. O tipo pedido só é aplicado na aprovação.
 * Nenhum utilizador se pode registar como administrador.
@@ -115,13 +130,13 @@ Se o MySQL não estiver ligado, o servidor avisa para o iniciar no XAMPP.
 Com o Apache e o MySQL ligados, abre `http://localhost/phpmyadmin` e escolhe a base de dados **escola_ativa** (tabelas `utilizadores` e `atividades`).
 
 ### Contas de exemplo
-Criadas na primeira execução:
+Criadas na primeira execução, juntamente com as turmas 12.º 1A, 1B e 1C:
 
 | Perfil | Email | Palavra-passe |
 |---|---|---|
 | Administrador | admin@escola.pt | admin123 |
 | Professor | professor@escola.pt | prof123 |
-| Aluno | aluno@escola.pt | aluno123 |
+| Aluno (12.º 1C) | aluno@escola.pt | aluno123 |
 
 > Altera a palavra-passe do administrador (menu do perfil) antes de usares a aplicação a sério.
 
@@ -139,6 +154,23 @@ Criadas na primeira execução:
 | `papel_pedido` | Tipo pedido no registo, até à aprovação |
 | `estado_conta` | `pendente`, `ativa` ou `rejeitada` |
 | `avatar` | Fotografia de perfil |
+| `turma_id` | Turma do aluno (liga a `turmas`) |
+
+**`turmas`**
+| Campo | Descrição |
+|---|---|
+| `id`, `nome` | Identificador e nome da turma (único) |
+
+**`atividade_turmas`** — turmas a que cada atividade se destina (uma atividade pode ter várias)
+| Campo | Descrição |
+|---|---|
+| `atividade_id`, `turma_id` | Chave composta |
+
+**`inscricoes`** — alunos inscritos em atividades
+| Campo | Descrição |
+|---|---|
+| `atividade_id`, `utilizador_id` | Chave composta (um aluno só se inscreve uma vez) |
+| `inscrito_em` | Data e hora da inscrição |
 
 **`atividades`**
 | Campo | Descrição |
@@ -163,11 +195,11 @@ escola-ativa/
 │   ├── api.js                # Pedidos ao servidor
 │   ├── App.vue               # Componente principal
 │   └── components/
-│       ├── AtividadeCard.vue # Cartão de uma atividade
+│       ├── AtividadeCard.vue # Cartão: turmas, inscrição e lista de inscritos
 │       ├── AtividadeForm.vue # Formulário de criar/editar
 │       ├── FiltrosBar.vue    # Pesquisa e filtros
 │       ├── CalendarioView.vue# Calendário mensal
-│       ├── AdminView.vue     # Contas por aprovar e papéis (admin)
+│       ├── AdminView.vue     # Turmas, contas por aprovar e papéis (admin)
 │       ├── LoginView.vue     # Entrar e criar conta
 │       ├── NavbarUser.vue    # Barra superior
 │       └── PerfilView.vue    # Perfil do utilizador

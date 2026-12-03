@@ -74,6 +74,11 @@ function guardarPerfil() {
             </button>
           </div>
 
+          <p class="text-muted small mb-3">
+            <span class="badge text-bg-secondary text-capitalize me-1">{{ utilizador.papel }}</span>
+            <span v-if="utilizador.turma" class="badge text-bg-light border">{{ utilizador.turma }}</span>
+          </p>
+
           <div v-if="erro" class="alert alert-danger py-2 small rounded-3">{{ erro }}</div>
           <div v-if="mensagemSucesso" class="alert alert-success py-2 small rounded-3">{{ mensagemSucesso }}</div>
 
